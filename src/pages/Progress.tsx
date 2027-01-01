@@ -56,10 +56,10 @@ const ProgressPage = () => {
             ))}
           </div>
           <div className="card mt-8 overflow-hidden">
-            <div className="border-b border-indigo-50 px-5 py-4">
+            <div className="border-b border-stone-300 px-5 py-4">
               <h2 className="text-xl font-bold text-ink">Recent practice</h2>
             </div>
-            <ul className="divide-y divide-indigo-50">
+            <ul className="divide-y divide-stone-200">
               {progress.activities.map((activity) => (
                 <li key={activity.id} className="px-5 py-4">
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">

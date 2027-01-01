@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import StatusBanner from './StatusBanner';
 import { useApiMode } from '../hooks/useApiMode';
 import { recordActivity } from '../lib/progress';
+import { replyToLearner } from '../lib/buddyEngine.js';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -14,10 +14,18 @@ interface ReadingBuddyProps {
 }
 
 const STARTERS = [
-  'Hello! I want to talk about my day.',
+  'Hello, I want to talk about my day.',
   'Can you help me with a new word?',
   'I just read a short story.',
 ];
+
+async function readJson(response: Response) {
+  const type = response.headers.get('content-type') || '';
+  if (!type.includes('application/json')) {
+    throw new Error('Not JSON');
+  }
+  return response.json();
+}
 
 const ReadingBuddy: React.FC<ReadingBuddyProps> = ({ lexileLevel }) => {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -25,6 +33,7 @@ const ReadingBuddy: React.FC<ReadingBuddyProps> = ({ lexileLevel }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedTurn, setSavedTurn] = useState(false);
+  const [lastFeedback, setLastFeedback] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const apiMode = useApiMode();
 
@@ -33,12 +42,6 @@ const ReadingBuddy: React.FC<ReadingBuddyProps> = ({ lexileLevel }) => {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [messages, isLoading]);
-
-  const systemMessage = {
-    role: 'system',
-    content: `You are a friendly reading assistant for a student with a Lexile level of ${lexileLevel}.
-    Use vocabulary for this level, explain hard words simply, ask one follow-up question, and keep replies short.`,
-  };
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
@@ -51,70 +54,86 @@ const ReadingBuddy: React.FC<ReadingBuddyProps> = ({ lexileLevel }) => {
     setIsLoading(true);
     setError(null);
 
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [systemMessage, ...nextMessages],
-          lexileLevel,
-        }),
-      });
+    const local = replyToLearner({
+      text: trimmed,
+      lexileLevel,
+      history: nextMessages,
+    });
 
-      if (!response.ok) throw new Error('Failed to get response');
-      const data = await response.json();
-      if (!data.success) throw new Error(data.error || 'Failed to get response');
+    let reply = local.reply;
+    let usedModel = false;
 
-      setMessages((prev) => [...prev, { role: 'assistant', content: data.response }]);
-      if (!savedTurn) {
-        recordActivity({
-          kind: 'buddy',
-          title: 'Talking Buddy conversation',
-          detail: `Lexile ${lexileLevel} · ${data.demo ? 'demo replies' : 'live replies'}`,
+    if (apiMode.chat === 'openai') {
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: nextMessages,
+            lexileLevel,
+          }),
         });
-        setSavedTurn(true);
+        const data = await readJson(response);
+        if (response.ok && data.success && data.response) {
+          reply = data.response;
+          usedModel = !data.local;
+        }
+      } catch {
+        reply = local.reply;
       }
-    } catch {
-      setError('The buddy could not reply. Check the connection and try again.');
-    } finally {
-      setIsLoading(false);
     }
+
+    setLastFeedback(local.feedback[0] || null);
+    setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+    if (!savedTurn) {
+      recordActivity({
+        kind: 'buddy',
+        title: 'Talking Buddy conversation',
+        detail: `Lexile ${lexileLevel} · ${usedModel ? 'model replies' : 'on-device replies'}`,
+      });
+      setSavedTurn(true);
+    }
+    setIsLoading(false);
   };
 
   return (
     <div className="card overflow-hidden">
-      <div className="border-b border-indigo-50 px-5 py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-b border-stone-300 px-4 py-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-bold text-ink">Conversation</h2>
-            <p className="text-sm text-slate-600">Current level: Lexile {lexileLevel}</p>
+            <h2 className="text-lg font-semibold text-stone-900">Conversation</h2>
+            <p className="text-sm text-stone-600">Level: Lexile {lexileLevel}</p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wide ${
-            apiMode.chat === 'openai' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
-          }`}>
-            {apiMode.loading ? 'Checking mode' : apiMode.chat === 'openai' ? 'Live AI replies' : 'Demo replies'}
-          </span>
+          <p className="text-sm text-stone-700">
+            {apiMode.loading
+              ? 'Checking reply mode'
+              : apiMode.chat === 'openai'
+                ? 'Model replies from the server'
+                : 'On-device replies. No model key is configured.'}
+          </p>
         </div>
         <div className="mt-3">
           {apiMode.chat === 'openai' ? (
-            <StatusBanner tone="success">Live mode is on. Replies come from the configured AI service.</StatusBanner>
+            <StatusBanner tone="success">The server uses a model key for replies. The key stays on the server.</StatusBanner>
           ) : (
-            <StatusBanner tone="demo">Demo mode is on because no OpenAI API key is configured. Replies are labeled and stay on this practice flow.</StatusBanner>
+            <StatusBanner>
+              Replies are made on this device. The buddy checks the sentence, answers the idea, and asks a follow-up. This is not a language model.
+            </StatusBanner>
           )}
         </div>
       </div>
 
-      <div ref={listRef} className="h-[420px] space-y-4 overflow-y-auto px-5 py-4">
+      <div ref={listRef} className="h-[420px] space-y-3 overflow-y-auto px-4 py-4">
         {messages.length === 0 && !isLoading && (
-          <div className="rounded-2xl bg-paper p-5">
-            <p className="font-bold text-ink">Start with a short hello</p>
-            <p className="mt-2 text-sm text-slate-600">Pick a starter or type your own sentence. The buddy will answer and ask one question back.</p>
-            <div className="mt-4 flex flex-col gap-2">
+          <div className="border border-stone-200 bg-stone-50 p-4">
+            <p className="font-semibold text-stone-900">Start with one sentence</p>
+            <p className="mt-1 text-sm text-stone-600">The buddy will comment on the sentence and ask one question back.</p>
+            <div className="mt-3 flex flex-col gap-2">
               {STARTERS.map((starter) => (
                 <button
                   key={starter}
                   type="button"
-                  className="rounded-xl bg-white px-3 py-2 text-left text-sm font-semibold text-primary shadow-sm"
+                  className="border border-stone-300 bg-white px-3 py-2 text-left text-sm text-stone-800"
                   onClick={() => sendMessage(starter)}
                 >
                   {starter}
@@ -125,29 +144,28 @@ const ReadingBuddy: React.FC<ReadingBuddyProps> = ({ lexileLevel }) => {
         )}
 
         {messages.map((message, index) => (
-          <motion.div
+          <div
             key={`${message.role}-${index}`}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
             className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
-            <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${
-              message.role === 'user' ? 'bg-primary text-white' : 'bg-paper text-ink'
+            <div className={`max-w-[85%] border px-3 py-2 ${
+              message.role === 'user' ? 'border-stone-800 bg-stone-900 text-white' : 'border-stone-300 bg-stone-50 text-stone-900'
             }`}>
-              <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wide opacity-70">
+              <p className="mb-1 text-xs uppercase tracking-wide opacity-70">
                 {message.role === 'user' ? 'You' : 'Buddy'}
               </p>
               {message.content}
             </div>
-          </motion.div>
+          </div>
         ))}
 
         {isLoading && (
-          <div className="inline-flex rounded-2xl bg-paper px-4 py-3 text-sm font-semibold text-slate-600">
-            Buddy is thinking...
-          </div>
+          <p className="text-sm text-stone-600">Buddy is preparing a reply...</p>
         )}
         {error && <StatusBanner tone="error">{error}</StatusBanner>}
+        {lastFeedback && messages.length > 0 && (
+          <p className="text-sm text-stone-600">Sentence note: {lastFeedback}</p>
+        )}
       </div>
 
       <form
@@ -155,13 +173,13 @@ const ReadingBuddy: React.FC<ReadingBuddyProps> = ({ lexileLevel }) => {
           event.preventDefault();
           sendMessage(input);
         }}
-        className="flex flex-col gap-3 border-t border-indigo-50 p-4 sm:flex-row"
+        className="flex flex-col gap-3 border-t border-stone-300 p-4 sm:flex-row"
       >
         <input
           type="text"
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder="Type a sentence to practice..."
+          placeholder="Type a sentence"
           className="field flex-1"
         />
         <button type="submit" disabled={isLoading || !input.trim()} className="btn-primary">

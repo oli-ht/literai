@@ -6,15 +6,15 @@ interface StatusBannerProps {
 }
 
 const tones = {
-  info: 'border-indigo-100 bg-indigo-50 text-indigo-900',
-  demo: 'border-amber-200 bg-amber-50 text-amber-900',
-  error: 'border-red-200 bg-red-50 text-red-800',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+  info: 'border-stone-300 bg-stone-50 text-stone-800',
+  demo: 'border-stone-300 bg-stone-100 text-stone-800',
+  error: 'border-red-300 bg-red-50 text-red-900',
+  success: 'border-stone-400 bg-white text-stone-900',
 };
 
 const StatusBanner: React.FC<StatusBannerProps> = ({ tone = 'info', children }) => {
   return (
-    <div className={`rounded-xl border px-4 py-3 text-sm font-semibold ${tones[tone]}`}>
+    <div className={`border px-3 py-2 text-sm ${tones[tone]}`}>
       {children}
     </div>
   );

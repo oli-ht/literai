@@ -214,7 +214,7 @@ const PhonicsGame: React.FC = () => {
               <div className="flex justify-between"><dt>Round</dt><dd className="font-bold">{gameStarted || levelComplete ? `${Math.min(currentRound + 1, roundsPerLevel)}/${roundsPerLevel}` : '—'}</dd></div>
               <div className="flex justify-between"><dt>Time</dt><dd className="font-bold">{gameStarted ? formatTime(timeLeft) : 'Ready'}</dd></div>
             </dl>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-indigo-50">
+            <div className="mt-4 h-2 overflow-hidden bg-stone-200">
               <div className="h-full bg-secondary transition-all" style={{ width: `${progressPercent}%` }} />
             </div>
             <p className="mt-2 text-xs font-semibold text-slate-500">{matchedIds.length} of {roundPairs.length || 4} matches this round</p>
@@ -264,7 +264,7 @@ const PhonicsGame: React.FC = () => {
                       whileTap={{ scale: 0.97 }}
                       onClick={() => handleWordClick(pair.id)}
                       className={`rounded-xl px-4 py-2 text-lg font-bold ${
-                        selectedWord === pair.id ? 'bg-primary text-white' : 'bg-indigo-50 text-ink'
+                        selectedWord === pair.id ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-900'
                       }`}
                     >
                       {pair.word}
@@ -284,7 +284,7 @@ const PhonicsGame: React.FC = () => {
                       type="button"
                       onClick={() => handleEmojiClick(pair.id)}
                       disabled={!selectedWord}
-                      className="rounded-2xl bg-paper p-5 text-4xl transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="border border-stone-300 bg-stone-50 p-5 text-4xl hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {pair.emoji}
                     </button>

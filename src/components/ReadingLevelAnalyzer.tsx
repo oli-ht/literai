@@ -186,7 +186,7 @@ const ReadingLevelAnalyzer: React.FC = () => {
       {apiMode.passages !== 'openai' && (
         <div className="mb-6">
           <StatusBanner tone="demo">
-            Demo mode: generated passages use sample texts until an OpenAI API key is configured. Local reading-level checks still work.
+            Sample passages are used because no model key is configured. Local reading-level checks still run on this device.
           </StatusBanner>
         </div>
       )}
@@ -296,7 +296,7 @@ const ReadingLevelAnalyzer: React.FC = () => {
                           className={`w-full rounded-xl border px-4 py-3 text-left font-semibold ${
                             showCorrect ? 'border-emerald-400 bg-emerald-50' :
                             showWrong ? 'border-red-300 bg-red-50' :
-                            isSelected ? 'border-primary bg-indigo-50' : 'border-slate-200 bg-white'
+                            isSelected ? 'border-stone-900 bg-stone-100' : 'border-stone-300 bg-white'
                           }`}
                         >
                           {option}

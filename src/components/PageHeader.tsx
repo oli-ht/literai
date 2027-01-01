@@ -9,15 +9,11 @@ interface PageHeaderProps {
 
 const PageHeader: React.FC<PageHeaderProps> = ({ eyebrow, title, description, actions }) => {
   return (
-    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-3xl">
-        {eyebrow && (
-          <p className="mb-2 text-sm font-extrabold uppercase tracking-[0.18em] text-secondary">
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="text-3xl font-bold text-ink sm:text-4xl">{title}</h1>
-        <p className="mt-3 text-base text-slate-600 sm:text-lg">{description}</p>
+        {eyebrow && <p className="mb-1 text-sm text-stone-600">{eyebrow}</p>}
+        <h1 className="text-2xl font-semibold text-stone-900 sm:text-3xl">{title}</h1>
+        <p className="mt-2 text-stone-700">{description}</p>
       </div>
       {actions}
     </div>

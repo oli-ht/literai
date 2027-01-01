@@ -1,14 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Confetti from 'react-confetti';
 import { Link } from 'react-router-dom';
 import PageHeader from './PageHeader';
 import StatusBanner from './StatusBanner';
 import { recordActivity } from '../lib/progress';
+import { getWordHint, judgeDrawing } from '../lib/drawingCheck.js';
 
 interface Word {
   id: string;
   word: string;
   matched: boolean;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface Stroke {
+  points: Point[];
 }
 
 const WORDS: Word[] = [
@@ -53,8 +62,7 @@ const PhonicsDrawingGame: React.FC = () => {
   const [selectedDifficulty, setSelectedDifficulty] = useState<keyof typeof DIFFICULTY_LEVELS>('easy');
   const [words, setWords] = useState<Word[]>([]);
   const [currentWord, setCurrentWord] = useState<Word | null>(null);
-  const [showConfetti, setShowConfetti] = useState(false);
-  const [hint, setHint] = useState('Read the word, draw it, then submit your picture.');
+  const [hint, setHint] = useState('Read the word, draw it, then submit.');
   const [hintTone, setHintTone] = useState<'info' | 'success' | 'error' | 'demo'>('info');
   const [time, setTime] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
@@ -64,6 +72,7 @@ const PhonicsDrawingGame: React.FC = () => {
   });
   const [sessionDone, setSessionDone] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const strokesRef = useRef<Stroke[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   const getWordsForDifficulty = (difficulty: keyof typeof DIFFICULTY_LEVELS) => {
@@ -81,18 +90,18 @@ const PhonicsDrawingGame: React.FC = () => {
     if (!canvas || !ctx) return;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    strokesRef.current = [];
   };
 
   const startSession = (difficulty: keyof typeof DIFFICULTY_LEVELS) => {
     const nextWords = getWordsForDifficulty(difficulty);
     setWords(nextWords);
     setCurrentWord(nextWords[0] || null);
-    setHint('Read the word, draw it, then submit your picture.');
+    setHint('Read the word, draw it, then submit.');
     setHintTone('info');
     setTime(0);
     setIsRunning(true);
     setSessionDone(false);
-    setShowConfetti(false);
     window.setTimeout(clearCanvas, 0);
   };
 
@@ -122,9 +131,10 @@ const PhonicsDrawingGame: React.FC = () => {
       canvas.height = rect.height;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#1E1B4B';
+      ctx.strokeStyle = '#1c1917';
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
+      strokesRef.current = [];
     };
     resize();
 
@@ -151,6 +161,7 @@ const PhonicsDrawingGame: React.FC = () => {
       const pos = point(event);
       lastX = pos.x;
       lastY = pos.y;
+      strokesRef.current.push({ points: [{ x: pos.x, y: pos.y }] });
     };
     const move = (event: MouseEvent | TouchEvent) => {
       if (!drawing) return;
@@ -162,6 +173,8 @@ const PhonicsDrawingGame: React.FC = () => {
       ctx.stroke();
       lastX = pos.x;
       lastY = pos.y;
+      const current = strokesRef.current[strokesRef.current.length - 1];
+      current?.points.push({ x: pos.x, y: pos.y });
     };
     const stop = () => {
       drawing = false;
@@ -182,72 +195,45 @@ const PhonicsDrawingGame: React.FC = () => {
       canvas.removeEventListener('touchmove', move);
       canvas.removeEventListener('touchend', stop);
     };
-  }, []);
+  }, [sessionDone]);
 
-  const canvasHasInk = (canvas: HTMLCanvasElement) => {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return false;
-    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) return true;
-    }
-    return false;
-  };
+  const handleSubmit = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!currentWord || !canvas || !ctx) return;
 
-  const handleSubmit = async () => {
-    if (!currentWord || !canvasRef.current) return;
-    if (!canvasHasInk(canvasRef.current)) {
-      setHint('Draw something before you submit.');
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const result = judgeDrawing(imageData, strokesRef.current, currentWord.word);
+
+    if (!result.pass) {
+      setHint(`Retry. ${result.reason}`);
       setHintTone('error');
       return;
     }
 
-    setHint('Checking your drawing...');
-    setHintTone('info');
-
-    try {
-      const image = canvasRef.current.toDataURL('image/png').split(',')[1];
-      const response = await fetch('/api/validate-drawing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image, targetWord: currentWord.word }),
+    const nextWords = words.map((word) => (word.id === currentWord.id ? { ...word, matched: true } : word));
+    setWords(nextWords);
+    const nextWord = nextWords.find((word) => !word.matched);
+    if (nextWord) {
+      setCurrentWord(nextWord);
+      clearCanvas();
+      setHint(`Pass. ${result.reason} Next word: ${nextWord.word}.`);
+      setHintTone('success');
+    } else {
+      setIsRunning(false);
+      setSessionDone(true);
+      if (bestTime === null || time < bestTime) {
+        setBestTime(time);
+        localStorage.setItem('phonicsDrawingBestTime', String(time));
+      }
+      recordActivity({
+        kind: 'phonics-draw',
+        title: 'Word Drawing session',
+        detail: `${selectedDifficulty} · ${nextWords.length} words · local canvas check`,
+        score: Math.max(0, 300 - time),
       });
-      const result = await response.json();
-      if (!result.isValid) {
-        setHint(result.message || 'Try again with a clearer drawing.');
-        setHintTone('error');
-        return;
-      }
-
-      const nextWords = words.map((word) => (word.id === currentWord.id ? { ...word, matched: true } : word));
-      setWords(nextWords);
-      const nextWord = nextWords.find((word) => !word.matched);
-      if (nextWord) {
-        setCurrentWord(nextWord);
-        clearCanvas();
-        setHint(result.demo ? `Demo check passed for “${currentWord.word}”. Draw the next word.` : `Great job! Draw “${nextWord.word}”.`);
-        setHintTone(result.demo ? 'demo' : 'success');
-      } else {
-        setIsRunning(false);
-        setSessionDone(true);
-        setShowConfetti(true);
-        window.setTimeout(() => setShowConfetti(false), 2500);
-        if (bestTime === null || time < bestTime) {
-          setBestTime(time);
-          localStorage.setItem('phonicsDrawingBestTime', String(time));
-        }
-        recordActivity({
-          kind: 'phonics-draw',
-          title: 'Word Drawing session',
-          detail: `${selectedDifficulty} · ${nextWords.length} words`,
-          score: Math.max(0, 300 - time),
-        });
-        setHint('You finished every word in this session.');
-        setHintTone('success');
-      }
-    } catch {
-      setHint('The drawing checker is unavailable. Try submitting again.');
-      setHintTone('error');
+      setHint('You finished every word in this session.');
+      setHintTone('success');
     }
   };
 
@@ -259,48 +245,47 @@ const PhonicsDrawingGame: React.FC = () => {
   };
 
   return (
-    <div className="page-wrap py-8 sm:py-12">
-      <Link to="/phonics" className="text-sm font-bold text-primary hover:underline">← Back to phonics games</Link>
-      <div className="mt-4">
+    <div className="page-wrap py-8">
+      <Link to="/phonics" className="text-sm text-stone-700 hover:underline">Back to phonics</Link>
+      <div className="mt-3">
         <PageHeader
-          eyebrow="Phonics · Word Drawing"
-          title="Draw the word you read"
-          description="Look at the word, picture its meaning, and draw it on the canvas. Submit when the drawing is ready."
+          title="Word Drawing"
+          description="Read the word, draw it, then submit. A blank canvas is rejected."
         />
       </div>
 
-      <StatusBanner tone="demo">
-        Demo mode: drawings are accepted when they contain enough ink, because no Vision API key is configured.
+      <StatusBanner>
+        Local checker: this page measures ink, size, and simple shape on the canvas. It does not use a vision model.
       </StatusBanner>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[280px_1fr]">
+      <div className="mt-5 grid gap-4 lg:grid-cols-[240px_1fr]">
         <aside className="space-y-4">
-          <div className="card p-5">
-            <h2 className="text-lg font-bold text-ink">Difficulty</h2>
+          <div className="card p-4">
+            <h2 className="font-semibold text-stone-900">Difficulty</h2>
             <div className="mt-3 space-y-2">
               {(Object.keys(DIFFICULTY_LEVELS) as Array<keyof typeof DIFFICULTY_LEVELS>).map((key) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setSelectedDifficulty(key)}
-                  className={`w-full rounded-xl px-3 py-2 text-left font-bold ${
-                    selectedDifficulty === key ? 'bg-primary text-white' : 'bg-paper text-ink'
+                  className={`w-full border px-3 py-2 text-left text-sm ${
+                    selectedDifficulty === key ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-white text-stone-900'
                   }`}
                 >
                   {DIFFICULTY_LEVELS[key].name}
-                  <span className="block text-xs font-semibold opacity-80">{DIFFICULTY_LEVELS[key].description}</span>
+                  <span className="block text-xs opacity-80">{DIFFICULTY_LEVELS[key].description}</span>
                 </button>
               ))}
             </div>
           </div>
-          <div className="card p-5">
-            <p className="text-sm font-bold text-slate-500">Progress</p>
-            <p className="mt-1 font-display text-3xl text-primary">{completed}/{words.length || 0}</p>
-            <p className="mt-3 text-sm">Time {formatTime(time)}</p>
-            {bestTime !== null && <p className="text-sm text-secondary">Best time {formatTime(bestTime)}</p>}
-            <ul className="mt-4 space-y-1 text-sm">
+          <div className="card p-4">
+            <p className="text-sm text-stone-600">Progress</p>
+            <p className="mt-1 text-2xl font-semibold text-stone-900">{completed}/{words.length || 0}</p>
+            <p className="mt-2 text-sm">Time {formatTime(time)}</p>
+            {bestTime !== null && <p className="text-sm text-stone-600">Best time {formatTime(bestTime)}</p>}
+            <ul className="mt-3 space-y-1 text-sm">
               {words.map((word) => (
-                <li key={word.id} className={word.matched ? 'text-secondary line-through' : currentWord?.id === word.id ? 'font-bold text-ink' : 'text-slate-600'}>
+                <li key={word.id} className={word.matched ? 'text-stone-400 line-through' : currentWord?.id === word.id ? 'font-semibold text-stone-900' : 'text-stone-600'}>
                   {word.word}
                 </li>
               ))}
@@ -308,35 +293,34 @@ const PhonicsDrawingGame: React.FC = () => {
           </div>
         </aside>
 
-        <div className="card p-5 sm:p-6">
+        <div className="card p-4">
           <StatusBanner tone={hintTone}>{hint}</StatusBanner>
           {currentWord && !sessionDone && (
-            <div className="mt-5 text-center">
-              <p className="text-sm font-bold uppercase tracking-wider text-slate-500">Draw this word</p>
-              <h2 className="mt-1 text-4xl font-bold capitalize text-ink">{currentWord.word}</h2>
+            <div className="mt-4">
+              <p className="text-sm text-stone-600">Draw this word</p>
+              <h2 className="text-3xl font-semibold capitalize text-stone-900">{currentWord.word}</h2>
+              <p className="mt-1 text-sm text-stone-600">{getWordHint(currentWord.word)}</p>
             </div>
           )}
           {sessionDone ? (
-            <div className="mt-8 text-center">
-              <h2 className="text-3xl font-bold text-ink">Session complete</h2>
-              <p className="mt-2 text-slate-600">You finished {words.length} drawings in {formatTime(time)}.</p>
-              <button type="button" className="btn-primary mt-6" onClick={() => startSession(selectedDifficulty)}>
+            <div className="mt-8">
+              <h2 className="text-2xl font-semibold text-stone-900">Session complete</h2>
+              <p className="mt-2 text-stone-700">You finished {words.length} drawings in {formatTime(time)}.</p>
+              <button type="button" className="btn-primary mt-5" onClick={() => startSession(selectedDifficulty)}>
                 Draw another set
               </button>
             </div>
           ) : (
             <>
-              <canvas ref={canvasRef} className="mt-5 h-64 w-full touch-none rounded-2xl border border-indigo-100 bg-white sm:h-80" />
+              <canvas ref={canvasRef} className="mt-4 h-64 w-full touch-none border border-stone-400 bg-white sm:h-80" />
               <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                 <button type="button" className="btn-secondary flex-1" onClick={clearCanvas}>Clear canvas</button>
-                <button type="button" className="btn-primary flex-1" onClick={handleSubmit}>Submit Drawing</button>
+                <button type="button" className="btn-primary flex-1" onClick={handleSubmit}>Submit drawing</button>
               </div>
             </>
           )}
         </div>
       </div>
-
-      {showConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} recycle={false} numberOfPieces={180} />}
     </div>
   );
 };

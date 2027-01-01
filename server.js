@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import OpenAI from 'openai';
+import { lastUserText, replyToLearner } from './src/lib/buddyEngine.js';
 
 dotenv.config();
 
@@ -101,36 +102,12 @@ const SAMPLE_PASSAGES = {
   },
 };
 
-function lastUserMessage(messages) {
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    if (messages[i]?.role === 'user' && messages[i]?.content) {
-      return String(messages[i].content);
-    }
-  }
-  return '';
-}
-
 function demoChatReply(messages, lexileLevel = 800) {
-  const text = lastUserMessage(messages).trim();
-  const levelNote = lexileLevel <= 650 ? 'beginner' : lexileLevel >= 950 ? 'advanced' : 'intermediate';
-  if (!text) {
-    return `[Demo mode · ${levelNote}] Hi! I am your Talking Buddy. Tell me about a book, a word, or your day.`;
-  }
-
-  const lower = text.toLowerCase();
-  if (lower.includes('hello') || lower.includes('hi')) {
-    return `[Demo mode · ${levelNote}] Hi! I heard you say "${text.replace(/[.!?]+$/, '')}." What would you like to talk about today?`;
-  }
-  if (lower.includes('word')) {
-    return `[Demo mode · ${levelNote}] Let's practice that word together. Can you use it in a full sentence?`;
-  }
-  if (lower.includes('book') || lower.includes('story') || lower.includes('read')) {
-    return `[Demo mode · ${levelNote}] That sounds like a good reading topic. What happened first, and how did it make you feel?`;
-  }
-  if (text.split(/\s+/).length <= 3) {
-    return `[Demo mode · ${levelNote}] Nice short answer: "${text}". Can you tell me a little more, using a full sentence?`;
-  }
-  return `[Demo mode · ${levelNote}] Thanks for sharing. You said: "${text.replace(/[.!?]+$/, '')}." What happened next, or what do you think about it?`;
+  return replyToLearner({
+    text: lastUserText(messages),
+    lexileLevel,
+    history: messages,
+  }).reply;
 }
 
 function hasEnoughDrawing(image) {
@@ -143,9 +120,9 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     demoMode,
     features: {
-      chat: demoMode ? 'demo' : 'openai',
-      passages: demoMode ? 'demo' : 'openai',
-      drawing: 'demo',
+      chat: demoMode ? 'local' : 'openai',
+      passages: demoMode ? 'local' : 'openai',
+      drawing: 'local',
     },
   });
 });
@@ -277,13 +254,10 @@ app.post('/api/validate-drawing', (req, res) => {
     return res.status(400).json({ error: 'Missing required fields', isValid: false });
   }
 
-  const isValid = hasEnoughDrawing(image);
   return res.status(200).json({
-    isValid,
-    demo: true,
-    message: isValid
-      ? `[Demo mode] Drawing received for "${targetWord}". Add Google Cloud Vision credentials later for automatic checking.`
-      : 'Please draw a clearer picture before submitting.',
+    isValid: false,
+    local: true,
+    message: `Check the “${targetWord}” drawing on the canvas. This local checker looks at ink and shape, not a vision model.`,
   });
 });
 

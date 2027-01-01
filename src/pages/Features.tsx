@@ -3,63 +3,31 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 
 const features = [
-  {
-    title: 'Phonics games',
-    description: 'Build word recognition with matching and drawing games.',
-    path: '/phonics',
-    icon: '🔤',
-    action: 'Play now',
-  },
-  {
-    title: 'Reading comprehension',
-    description: 'Analyze a passage, then answer leveled questions.',
-    path: '/analyzer',
-    icon: '📖',
-    action: 'Start reading',
-  },
-  {
-    title: 'Talking Buddy',
-    description: 'Practice conversation at the reading level you choose.',
-    path: '/reading-buddy',
-    icon: '💬',
-    action: 'Start chatting',
-  },
-  {
-    title: 'Story prompts',
-    description: 'Generate a prompt, hear it aloud, and practice speaking.',
-    path: '/story-prompt',
-    icon: '✏️',
-    action: 'Get a prompt',
-  },
-  {
-    title: 'Progress',
-    description: 'See what you practiced on this device. No login required.',
-    path: '/progress',
-    icon: '📈',
-    action: 'View progress',
-  },
+  { title: 'Word Match', description: 'Match each word to its picture.', path: '/phonics/matching' },
+  { title: 'Word Drawing', description: 'Draw the word. A blank canvas is not accepted.', path: '/phonics/drawing' },
+  { title: 'Reading', description: 'Read a passage and answer the questions.', path: '/analyzer' },
+  { title: 'Talking Buddy', description: 'Send a sentence and get a reply at your level.', path: '/reading-buddy' },
+  { title: 'Story prompt', description: 'Use a prompt for speaking or writing.', path: '/story-prompt' },
+  { title: 'Progress', description: 'Review practice saved in this browser.', path: '/progress' },
 ];
 
 const Features = () => {
   return (
-    <div className="page-wrap py-10 sm:py-14">
+    <div className="page-wrap py-8">
       <PageHeader
-        eyebrow="Practice library"
-        title="Choose an activity"
-        description="Each tool is built for a short literacy session. Pick one, finish it, and your progress is saved on this device."
+        title="Activities"
+        description="Pick one activity and finish it before you switch."
       />
-      <div className="grid gap-5 md:grid-cols-2">
+      <ul className="divide-y divide-stone-300 border border-stone-300 bg-white">
         {features.map((feature) => (
-          <Link key={feature.path} to={feature.path} className="card flex gap-4 p-6 transition hover:shadow-card">
-            <div className="text-3xl">{feature.icon}</div>
-            <div>
-              <h2 className="text-2xl font-bold text-ink">{feature.title}</h2>
-              <p className="mt-2 text-slate-600">{feature.description}</p>
-              <p className="mt-4 font-bold text-primary">{feature.action} →</p>
-            </div>
-          </Link>
+          <li key={feature.path}>
+            <Link to={feature.path} className="block px-4 py-4 hover:bg-stone-50">
+              <h2 className="font-semibold text-stone-900">{feature.title}</h2>
+              <p className="mt-1 text-sm text-stone-600">{feature.description}</p>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 };

@@ -6,37 +6,34 @@ const GAME_OPTIONS = [
   {
     id: 'matching',
     title: 'Word Match',
-    description: 'Read a word, then choose the matching picture. Rounds keep score and show what to practice.',
-    icon: '🔤',
+    description: 'Read the word, then choose the matching picture.',
     path: '/phonics/matching',
   },
   {
     id: 'drawing',
     title: 'Word Drawing',
-    description: 'Read a word and draw it. Track finished words, time, and session progress.',
-    icon: '✏️',
+    description: 'Draw the word. The checker looks at the canvas, not a vision model.',
     path: '/phonics/drawing',
   },
 ];
 
 const PhonicsGamesMenu: React.FC = () => {
   return (
-    <div className="page-wrap py-10 sm:py-14">
+    <div className="page-wrap py-8">
       <PageHeader
-        eyebrow="Phonics studio"
-        title="Choose a phonics game"
-        description="Both games use short word lists. Start with Word Match if you want pictures, or Word Drawing if you want to show what a word means."
+        title="Phonics"
+        description="Choose matching or drawing."
       />
-      <div className="grid gap-5 md:grid-cols-2">
+      <ul className="divide-y divide-stone-300 border border-stone-300 bg-white">
         {GAME_OPTIONS.map((game) => (
-          <Link key={game.id} to={game.path} className="card p-6 transition hover:shadow-card">
-            <div className="text-4xl">{game.icon}</div>
-            <h2 className="mt-4 text-2xl font-bold text-ink">{game.title}</h2>
-            <p className="mt-2 text-slate-600">{game.description}</p>
-            <p className="mt-5 font-bold text-primary">Start game →</p>
-          </Link>
+          <li key={game.id}>
+            <Link to={game.path} className="block px-4 py-4 hover:bg-stone-50">
+              <h2 className="font-semibold text-stone-900">{game.title}</h2>
+              <p className="mt-1 text-sm text-stone-600">{game.description}</p>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 };

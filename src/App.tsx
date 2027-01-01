@@ -1,10 +1,7 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import Hero from './components/Hero';
-import Features from './components/Features';
-import Testimonials from './components/Testimonials';
 import PhonicsDrawingGame from './components/PhonicsDrawingGame';
 import PhonicsGamesMenu from './components/PhonicsGamesMenu';
 import StoryPromptGenerator from './components/StoryPromptGenerator';
@@ -15,42 +12,33 @@ import ReadingBuddyPage from './pages/reading-buddy';
 import ProgressPage from './pages/Progress';
 import NotFound from './pages/NotFound';
 
+const ACTIVITIES = [
+  { to: '/phonics/matching', title: 'Word Match', detail: 'Read a word and choose the matching picture.' },
+  { to: '/phonics/drawing', title: 'Word Drawing', detail: 'Draw the word. The canvas checker looks at ink and shape.' },
+  { to: '/analyzer', title: 'Reading', detail: 'Read a short passage and answer the questions.' },
+  { to: '/reading-buddy', title: 'Talking Buddy', detail: 'Write a sentence and get a reply at your level.' },
+  { to: '/story-prompt', title: 'Story prompt', detail: 'Read a prompt, then say or write your idea.' },
+  { to: '/progress', title: 'Progress', detail: 'See the practice saved on this device.' },
+];
+
 function HomePage() {
   return (
-    <>
-      <Hero />
-      <section className="bg-white py-16">
-        <div className="page-wrap max-w-3xl text-center">
-          <p className="text-sm font-extrabold uppercase tracking-[0.18em] text-secondary">Our mission</p>
-          <h2 className="mt-2 text-3xl font-bold text-ink">Every learner deserves practice that meets them where they are</h2>
-          <p className="mt-4 text-lg text-slate-600">
-            LiterAI is a literacy studio for K-12 students and English learners. Activities stay short, feedback stays specific, and progress stays on the learner’s device.
-          </p>
-        </div>
-      </section>
-      <Features />
-      <section className="bg-white py-16">
-        <div className="page-wrap">
-          <div className="mb-8 max-w-2xl">
-            <p className="text-sm font-extrabold uppercase tracking-[0.18em] text-secondary">Why it helps</p>
-            <h2 className="mt-2 text-3xl font-bold text-ink">Built around how literacy grows</h2>
-          </div>
-          <div className="grid gap-5 md:grid-cols-3">
-            {[
-              ['Personalized pace', 'Learners choose beginner, intermediate, or advanced practice and can repeat a round without penalty.'],
-              ['Active engagement', 'Matching, drawing, speaking, and answering questions keep students doing the reading work, not just watching it.'],
-              ['Visible progress', 'Completed sessions appear on a local progress page so students and families can see what was practiced.'],
-            ].map(([title, copy]) => (
-              <article key={title} className="card p-6">
-                <h3 className="text-xl font-bold text-ink">{title}</h3>
-                <p className="mt-3 text-slate-600">{copy}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-      <Testimonials />
-    </>
+    <div className="page-wrap py-8">
+      <h1 className="text-3xl font-semibold text-stone-900">Literacy practice</h1>
+      <p className="mt-2 max-w-2xl text-stone-700">
+        Choose one activity. Work through it, then come back for the next one.
+      </p>
+      <ul className="mt-6 divide-y divide-stone-300 border border-stone-300 bg-white">
+        {ACTIVITIES.map((activity) => (
+          <li key={activity.to}>
+            <Link to={activity.to} className="flex flex-col gap-1 px-4 py-4 hover:bg-stone-50 sm:flex-row sm:items-baseline sm:justify-between">
+              <span className="font-semibold text-stone-900">{activity.title}</span>
+              <span className="text-sm text-stone-600 sm:max-w-md sm:text-right">{activity.detail}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

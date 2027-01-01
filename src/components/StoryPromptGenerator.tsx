@@ -287,7 +287,7 @@ const StoryPromptGenerator: React.FC = () => {
               key={level.id}
               type="button"
               onClick={() => setSelectedLevel(level.id)}
-              className={`rounded-xl border p-4 text-left ${selectedLevel === level.id ? 'border-primary bg-indigo-50' : 'border-slate-200'}`}
+              className={`border p-4 text-left ${selectedLevel === level.id ? 'border-stone-900 bg-stone-100' : 'border-stone-300'}`}
             >
               <p className="font-bold text-ink">{level.label}</p>
               <p className="text-sm text-slate-600">{level.description}</p>
@@ -302,7 +302,7 @@ const StoryPromptGenerator: React.FC = () => {
               key={topic}
               type="button"
               onClick={() => setSelectedTopic(topic)}
-              className={`rounded-xl border px-3 py-2 font-bold capitalize ${selectedTopic === topic ? 'border-primary bg-indigo-50 text-primary' : 'border-slate-200'}`}
+              className={`border px-3 py-2 capitalize ${selectedTopic === topic ? 'border-stone-900 bg-stone-100 text-stone-900' : 'border-stone-300'}`}
             >
               {topic}
             </button>
@@ -325,7 +325,7 @@ const StoryPromptGenerator: React.FC = () => {
         <div className="card mt-6 p-5 sm:p-6">
           <div className="flex flex-wrap gap-2">
             <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold capitalize text-amber-800">{currentPrompt.readingLevel}</span>
-            <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold capitalize text-primary">{currentPrompt.topic}</span>
+            <span className="border border-stone-300 px-2 py-1 text-sm capitalize text-stone-700">{currentPrompt.topic}</span>
           </div>
           <p className="mt-4 text-2xl font-bold leading-9 text-ink">{currentPrompt.prompt}</p>
           <p className="mt-2 text-slate-600">{currentPrompt.goal}</p>
