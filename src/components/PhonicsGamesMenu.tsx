@@ -1,65 +1,44 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import PageHeader from './PageHeader';
 
-interface GameOption {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  path: string;
-}
-
-const GAME_OPTIONS: GameOption[] = [
+const GAME_OPTIONS = [
   {
     id: 'matching',
-    title: 'Letter Matching',
-    description: 'Match letters to their sounds and images',
+    title: 'Word Match',
+    description: 'Read a word, then choose the matching picture. Rounds keep score and show what to practice.',
     icon: '🔤',
-    path: '/features/phonics/matching'
+    path: '/phonics/matching',
   },
   {
     id: 'drawing',
     title: 'Word Drawing',
-    description: 'Draw pictures to match given words',
+    description: 'Read a word and draw it. Track finished words, time, and session progress.',
     icon: '✏️',
-    path: '/features/phonics/drawing'
-  }
+    path: '/phonics/drawing',
+  },
 ];
 
 const PhonicsGamesMenu: React.FC = () => {
-  const navigate = useNavigate();
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-secondary/5 p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">Phonics Games</h1>
-          <p className="text-lg text-gray-600">Choose a game to play!</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {GAME_OPTIONS.map((game) => (
-            <motion.div
-              key={game.id}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => navigate(game.path)}
-              className="bg-white p-6 rounded-xl shadow-lg cursor-pointer hover:shadow-xl transition-shadow"
-            >
-              <div className="flex items-start space-x-4">
-                <div className="text-4xl">{game.icon}</div>
-                <div>
-                  <h2 className="text-xl font-bold text-gray-900 mb-2">{game.title}</h2>
-                  <p className="text-gray-600">{game.description}</p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+    <div className="page-wrap py-10 sm:py-14">
+      <PageHeader
+        eyebrow="Phonics studio"
+        title="Choose a phonics game"
+        description="Both games use short word lists. Start with Word Match if you want pictures, or Word Drawing if you want to show what a word means."
+      />
+      <div className="grid gap-5 md:grid-cols-2">
+        {GAME_OPTIONS.map((game) => (
+          <Link key={game.id} to={game.path} className="card p-6 transition hover:shadow-card">
+            <div className="text-4xl">{game.icon}</div>
+            <h2 className="mt-4 text-2xl font-bold text-ink">{game.title}</h2>
+            <p className="mt-2 text-slate-600">{game.description}</p>
+            <p className="mt-5 font-bold text-primary">Start game →</p>
+          </Link>
+        ))}
       </div>
     </div>
   );
 };
 
-export default PhonicsGamesMenu; 
+export default PhonicsGamesMenu;

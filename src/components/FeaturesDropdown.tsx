@@ -5,25 +5,25 @@ import { Link } from 'react-router-dom';
 const features = [
   {
     title: 'AI Story Generator',
-    path: '/features/story-generator',
+    path: '/story-prompt',
     description: 'Practice reading and speaking with AI feedback',
     icon: '📚',
   },
   {
     title: 'Reading Level Analyzer',
-    path: '/features/reading-analyzer',
+    path: '/analyzer',
     description: 'Analyze text complexity',
     icon: '📊',
   },
   {
     title: 'Phonics Games',
-    path: '/features/phonics',
+    path: '/phonics',
     description: 'Interactive phonics learning',
     icon: '🎮',
   },
   {
     title: 'Progress Tracking',
-    path: '/features/progress',
+    path: '/features',
     description: 'Monitor learning progress',
     icon: '📈',
   },

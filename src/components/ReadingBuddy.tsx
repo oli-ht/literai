@@ -1,5 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import StatusBanner from './StatusBanner';
+import { useApiMode } from '../hooks/useApiMode';
+import { recordActivity } from '../lib/progress';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -10,152 +13,163 @@ interface ReadingBuddyProps {
   lexileLevel: number;
 }
 
+const STARTERS = [
+  'Hello! I want to talk about my day.',
+  'Can you help me with a new word?',
+  'I just read a short story.',
+];
+
 const ReadingBuddy: React.FC<ReadingBuddyProps> = ({ lexileLevel }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const scrollToBottom = () => {
-    const container = document.querySelector('.overflow-y-auto');
-    if (container) {
-      container.scrollTop = container.scrollHeight;
-    }
-  };
+  const [savedTurn, setSavedTurn] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const apiMode = useApiMode();
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    if (listRef.current) {
+      listRef.current.scrollTop = listRef.current.scrollHeight;
+    }
+  }, [messages, isLoading]);
 
-  // System message that sets up the AI's behavior based on Lexile level
   const systemMessage = {
     role: 'system',
-    content: `You are a friendly reading assistant for a student with a Lexile level of ${lexileLevel}. 
-    Your responses should:
-    1. Use vocabulary and sentence structures appropriate for this Lexile level
-    2. Explain difficult words in simple terms
-    3. Ask comprehension questions
-    4. Provide encouragement and positive reinforcement
-    5. Help with pronunciation when needed
-    6. Suggest books and reading materials at the appropriate level
-    7. Break down complex concepts into simpler parts
-    8. Use examples and analogies that a student at this level would understand
-    This should help the reader with conversation practice and improve their reading skills. Use casual daily language to improve their social interactions. Say one thing at a time. You say something then the user says something back. Like a daily, normal conversations.`
+    content: `You are a friendly reading assistant for a student with a Lexile level of ${lexileLevel}.
+    Use vocabulary for this level, explain hard words simply, ask one follow-up question, and keep replies short.`,
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim()) return;
+  const sendMessage = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || isLoading) return;
 
-    const userMessage: Message = { role: 'user', content: input };
-    setMessages(prev => [...prev, userMessage]);
+    const userMessage: Message = { role: 'user', content: trimmed };
+    const nextMessages = [...messages, userMessage];
+    setMessages(nextMessages);
     setInput('');
     setIsLoading(true);
     setError(null);
 
     try {
-      const response = await fetch('http://localhost:3001/api/chat', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: [systemMessage, ...messages, userMessage],
+          messages: [systemMessage, ...nextMessages],
+          lexileLevel,
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to get response from AI');
-      }
-
+      if (!response.ok) throw new Error('Failed to get response');
       const data = await response.json();
-      if (!data.success) {
-        throw new Error(data.error);
-      }
+      if (!data.success) throw new Error(data.error || 'Failed to get response');
 
-      const assistantMessage: Message = { 
-        role: 'assistant', 
-        content: data.response
-      };
-      setMessages(prev => [...prev, assistantMessage]);
-    } catch (err) {
-      setError('Sorry, I had trouble responding. Please try again.');
-      console.error('Error:', err);
+      setMessages((prev) => [...prev, { role: 'assistant', content: data.response }]);
+      if (!savedTurn) {
+        recordActivity({
+          kind: 'buddy',
+          title: 'Talking Buddy conversation',
+          detail: `Lexile ${lexileLevel} · ${data.demo ? 'demo replies' : 'live replies'}`,
+        });
+        setSavedTurn(true);
+      }
+    } catch {
+      setError('The buddy could not reply. Check the connection and try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-4">
-      <div className="bg-white rounded-lg shadow-lg p-4">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <span className="text-2xl">📚</span>
-          </div>
+    <div className="card overflow-hidden">
+      <div className="border-b border-indigo-50 px-5 py-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-bold">Talking Buddy</h2>
-            <p className="text-gray-600">Lexile Level: {lexileLevel}</p>
+            <h2 className="text-xl font-bold text-ink">Conversation</h2>
+            <p className="text-sm text-slate-600">Current level: Lexile {lexileLevel}</p>
           </div>
+          <span className={`rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wide ${
+            apiMode.chat === 'openai' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
+          }`}>
+            {apiMode.loading ? 'Checking mode' : apiMode.chat === 'openai' ? 'Live AI replies' : 'Demo replies'}
+          </span>
         </div>
-
-        <div className="h-[400px] overflow-y-auto mb-4 space-y-4 scroll-smooth">
-          {messages.map((message, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-[80%] p-3 rounded-lg ${
-                  message.role === 'user'
-                    ? 'bg-primary text-white'
-                    : 'bg-gray-100 text-gray-800'
-                }`}
-              >
-                {message.content}
-              </div>
-            </motion.div>
-          ))}
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="bg-gray-100 p-3 rounded-lg">
-                <div className="flex space-x-2">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }} />
-                </div>
-              </div>
-            </div>
-          )}
-          {error && (
-            <div className="text-red-500 text-center p-2 bg-red-50 rounded-lg">
-              {error}
-            </div>
+        <div className="mt-3">
+          {apiMode.chat === 'openai' ? (
+            <StatusBanner tone="success">Live mode is on. Replies come from the configured AI service.</StatusBanner>
+          ) : (
+            <StatusBanner tone="demo">Demo mode is on because no OpenAI API key is configured. Replies are labeled and stay on this practice flow.</StatusBanner>
           )}
         </div>
-
-        <form onSubmit={handleSubmit} className="flex gap-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask me anything about reading..."
-            className="flex-1 p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
-          >
-            Send
-          </button>
-        </form>
       </div>
+
+      <div ref={listRef} className="h-[420px] space-y-4 overflow-y-auto px-5 py-4">
+        {messages.length === 0 && !isLoading && (
+          <div className="rounded-2xl bg-paper p-5">
+            <p className="font-bold text-ink">Start with a short hello</p>
+            <p className="mt-2 text-sm text-slate-600">Pick a starter or type your own sentence. The buddy will answer and ask one question back.</p>
+            <div className="mt-4 flex flex-col gap-2">
+              {STARTERS.map((starter) => (
+                <button
+                  key={starter}
+                  type="button"
+                  className="rounded-xl bg-white px-3 py-2 text-left text-sm font-semibold text-primary shadow-sm"
+                  onClick={() => sendMessage(starter)}
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {messages.map((message, index) => (
+          <motion.div
+            key={`${message.role}-${index}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+          >
+            <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${
+              message.role === 'user' ? 'bg-primary text-white' : 'bg-paper text-ink'
+            }`}>
+              <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wide opacity-70">
+                {message.role === 'user' ? 'You' : 'Buddy'}
+              </p>
+              {message.content}
+            </div>
+          </motion.div>
+        ))}
+
+        {isLoading && (
+          <div className="inline-flex rounded-2xl bg-paper px-4 py-3 text-sm font-semibold text-slate-600">
+            Buddy is thinking...
+          </div>
+        )}
+        {error && <StatusBanner tone="error">{error}</StatusBanner>}
+      </div>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          sendMessage(input);
+        }}
+        className="flex flex-col gap-3 border-t border-indigo-50 p-4 sm:flex-row"
+      >
+        <input
+          type="text"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          placeholder="Type a sentence to practice..."
+          className="field flex-1"
+        />
+        <button type="submit" disabled={isLoading || !input.trim()} className="btn-primary">
+          Send
+        </button>
+      </form>
     </div>
   );
 };
 
-export default ReadingBuddy; 
+export default ReadingBuddy;

@@ -3,45 +3,39 @@ import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-900 text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <footer className="mt-auto bg-ink text-white">
+      <div className="page-wrap py-12">
+        <div className="grid gap-8 md:grid-cols-3">
           <div>
-            <h3 className="text-xl font-bold mb-4">LiterAI</h3>
-            <p className="text-gray-400">Making literacy fun and accessible for all students.</p>
+            <h3 className="font-display text-2xl font-bold">LiterAI</h3>
+            <p className="mt-3 max-w-sm text-indigo-100">
+              Literacy practice for K-12 students and English learners. Phonics, reading, conversation, and stories in one place.
+            </p>
           </div>
           <div>
-            <h4 className="text-lg font-semibold mb-4">Product</h4>
-            <ul className="space-y-2">
-              <li>
-                <Link to="/story-prompt" className="text-gray-400 hover:text-white transition-colors">
-                  Story Generator
-                </Link>
-              </li>
-              <li>
-                <Link to="/phonics" className="text-gray-400 hover:text-white transition-colors">
-                  Phonics Game
-                </Link>
-              </li>
-              <li>
-                <Link to="/analyzer" className="text-gray-400 hover:text-white transition-colors">
-                  Reading Comprehension
-                </Link>
-              </li>
-              <li>
-                <Link to="/reading-buddy" className="text-gray-400 hover:text-white transition-colors">
-                  Talking Buddy
-                </Link>
-              </li>
+            <h4 className="text-sm font-extrabold uppercase tracking-wider text-indigo-200">Practice</h4>
+            <ul className="mt-3 space-y-2 text-indigo-100">
+              <li><Link to="/phonics" className="hover:text-white">Phonics games</Link></li>
+              <li><Link to="/analyzer" className="hover:text-white">Reading comprehension</Link></li>
+              <li><Link to="/reading-buddy" className="hover:text-white">Talking Buddy</Link></li>
+              <li><Link to="/story-prompt" className="hover:text-white">Story prompts</Link></li>
             </ul>
           </div>
+          <div>
+            <h4 className="text-sm font-extrabold uppercase tracking-wider text-indigo-200">Learner tools</h4>
+            <ul className="mt-3 space-y-2 text-indigo-100">
+              <li><Link to="/progress" className="hover:text-white">Local progress</Link></li>
+              <li><Link to="/features" className="hover:text-white">All activities</Link></li>
+            </ul>
+            <p className="mt-4 text-sm text-indigo-200">Progress stays on this device. No account needed.</p>
+          </div>
         </div>
-        <div className="border-t border-gray-800 mt-12 pt-8 text-center text-gray-400">
-          <p>© 2024 LiterAI. All rights reserved.</p>
+        <div className="mt-10 border-t border-indigo-800 pt-6 text-sm text-indigo-200">
+          © {new Date().getFullYear()} LiterAI. Built for classroom and home practice.
         </div>
       </div>
     </footer>
   );
 };
 
-export default Footer; 
+export default Footer;

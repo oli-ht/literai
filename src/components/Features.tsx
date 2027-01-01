@@ -1,57 +1,50 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 
 const features = [
   {
-    title: 'AI-Powered Story Generation',
-    description: 'Create personalized stories based on student interests and reading level.',
-    icon: '📚',
+    title: 'Phonics games',
+    description: 'Match words to pictures and draw vocabulary with instant feedback.',
+    icon: '🔤',
+    to: '/phonics',
   },
   {
-    title: 'Interactive Learning',
-    description: 'Engage with animated characters and interactive exercises.',
-    icon: '🎮',
+    title: 'Reading practice',
+    description: 'Check a passage’s level, then answer comprehension questions.',
+    icon: '📖',
+    to: '/analyzer',
   },
   {
-    title: 'Progress Tracking',
-    description: 'Monitor student progress with detailed analytics and reports.',
-    icon: '📊',
+    title: 'Talking Buddy',
+    description: 'Practice everyday conversation at a beginner, intermediate, or advanced level.',
+    icon: '💬',
+    to: '/reading-buddy',
   },
   {
-    title: 'Voice Recognition',
-    description: 'Practice pronunciation with real-time feedback.',
-    icon: '🎤',
+    title: 'Story prompts',
+    description: 'Get a writing prompt, hear it aloud, and practice speaking it back.',
+    icon: '✏️',
+    to: '/story-prompt',
   },
 ];
 
 const Features = () => {
   return (
-    <section className="py-20 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Features</h2>
-          <p className="text-xl text-gray-600">Everything you need to make learning fun and effective</p>
-        </motion.div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {features.map((feature, index) => (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: index * 0.2 }}
-              viewport={{ once: true }}
-              className="bg-gray-50 p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow"
-            >
-              <div className="text-4xl mb-4">{feature.icon}</div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">{feature.title}</h3>
-              <p className="text-gray-600">{feature.description}</p>
-            </motion.div>
+    <section className="bg-white py-16">
+      <div className="page-wrap">
+        <div className="mb-10 max-w-2xl">
+          <p className="text-sm font-extrabold uppercase tracking-[0.18em] text-secondary">Practice tools</p>
+          <h2 className="mt-2 text-3xl font-bold text-ink">Four activities, one literacy routine</h2>
+          <p className="mt-3 text-lg text-slate-600">Each activity is short enough for a class station or a home practice block.</p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {features.map((feature) => (
+            <Link key={feature.title} to={feature.to} className="card p-6 transition hover:-translate-y-0.5 hover:shadow-card">
+              <div className="text-3xl">{feature.icon}</div>
+              <h3 className="mt-4 text-2xl font-bold text-ink">{feature.title}</h3>
+              <p className="mt-2 text-slate-600">{feature.description}</p>
+              <p className="mt-4 font-bold text-primary">Open activity →</p>
+            </Link>
           ))}
         </div>
       </div>
@@ -59,4 +52,4 @@ const Features = () => {
   );
 };
 
-export default Features; 
+export default Features;

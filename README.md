@@ -1,58 +1,27 @@
-# LiterAI - Interactive Literacy Learning Platform
+# LiterAI
 
-LiterAI is an AI-powered literacy learning platform designed for K-12 students. It combines engaging animations, interactive exercises, and artificial intelligence to make learning to read and write fun and effective.
+LiterAI is a literacy practice app for K-12 students and English learners. It includes phonics games, reading comprehension, conversation practice, story prompts, and local progress tracking.
 
-## Features
+## Run locally
 
-- 🎯 AI-Powered Story Generation
-- 🎮 Interactive Learning Exercises
-- 📊 Progress Tracking
-- 🎤 Voice Recognition
-- 🎨 Beautiful Animations
-- 📱 Responsive Design
-
-## Tech Stack
-
-- React + TypeScript
-- Vite
-- Tailwind CSS
-- Framer Motion
-- @react-spectrum
-- React Confetti
-
-## Getting Started
-
-1. Clone the repository (run "git clone https://github.com/oli-ht/literai.git" in terminal)
-2. Open folder in code editor
-3. Install dependencies in terminal:
-   ```bash
-   npm install
-   ```
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
-5. Open [http://localhost:5173](http://localhost:5173) in your browser
-
-6. Fill in env. variables if you have them (enables chatbot and reading comprehension generation)
-  - GEMINI, OPENAI, HUGGINGFACE
-
-## Project Structure
-
-```
-src/
-  ├── components/     # Reusable UI components
-  ├── pages/         # Main application pages
-  ├── hooks/         # Custom React hooks
-  ├── assets/        # Images, fonts, etc.
-  ├── App.tsx        # Main application component
-  └── main.tsx       # Application entry point
+```bash
+npm install
+npm run dev
 ```
 
-## Contributing
+Open [http://localhost:5173](http://localhost:5173).
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+If API keys are missing, the app stays usable in labeled demo mode.
 
-## License
+## Environment variables
 
-MIT 
+Copy `.env.example` to `.env` only if you have keys. Do not commit real secrets.
+
+- `OPENAI_API_KEY` — live Talking Buddy replies and generated passages
+- `VITE_HUGGINGFACE_API_KEY` / `HUGGINGFACE_API_KEY` — optional hard-word lookup
+- `VITE_GEMINI_API_KEY` / `GEMINI_API_KEY` — reserved for optional live generation
+- Google Cloud Vision variables — optional drawing recognition
+
+## Progress
+
+Completed activities are saved in the browser on `/progress`. No account is required.

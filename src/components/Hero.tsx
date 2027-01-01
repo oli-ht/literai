@@ -4,45 +4,52 @@ import { Link } from 'react-router-dom';
 
 const Hero = () => {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="text-center">
+    <section className="relative overflow-hidden bg-gradient-to-br from-indigo-50 via-white to-emerald-50">
+      <div className="page-wrap grid items-center gap-10 py-16 lg:grid-cols-[1.2fr_0.8fr] lg:py-20">
+        <div>
+          <p className="mb-3 text-sm font-extrabold uppercase tracking-[0.2em] text-secondary">
+            Literacy for K-12 and English learners
+          </p>
           <motion.h1
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 mb-6"
+            className="text-4xl font-bold leading-tight text-ink sm:text-5xl"
           >
-            Making Literacy Fun with AI
+            Making literacy practice feel clear, kind, and doable.
           </motion.h1>
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto"
+            transition={{ delay: 0.1 }}
+            className="mt-5 max-w-xl text-lg text-slate-600"
           >
-            Interactive learning platform that adapts to each student's needs, powered by artificial intelligence.
+            LiterAI helps students build phonics, reading, speaking, and writing habits with short activities they can finish in one sitting.
           </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="flex justify-center space-x-4"
-          >
-            <Link 
-              to="/features" 
-              className="bg-primary text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Start Learning
-            </Link>
-            <button className="bg-white text-primary px-8 py-3 rounded-lg text-lg font-semibold border-2 border-primary hover:bg-primary/10 transition-colors">
-              Demo
-            </button>
-          </motion.div>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link to="/features" className="btn-primary">Start Learning</Link>
+            <Link to="/phonics" className="btn-secondary">Try a phonics game</Link>
+          </div>
+        </div>
+        <div className="card p-6 shadow-card">
+          <p className="text-sm font-extrabold uppercase tracking-wider text-primary">Today’s path</p>
+          <ol className="mt-4 space-y-4">
+            {[
+              ['1', 'Warm up with word matching', '/phonics/matching'],
+              ['2', 'Read a short passage', '/analyzer'],
+              ['3', 'Talk about what you read', '/reading-buddy'],
+            ].map(([step, label, to]) => (
+              <li key={step}>
+                <Link to={to} className="flex items-center gap-3 rounded-xl bg-paper px-3 py-3 hover:bg-indigo-50">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{step}</span>
+                  <span className="font-bold text-ink">{label}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>
   );
 };
 
-export default Hero; 
+export default Hero;
