@@ -71,6 +71,8 @@ const PhonicsDrawingGame: React.FC = () => {
     return saved ? Number(saved) : null;
   });
   const [sessionDone, setSessionDone] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [visionConfigured, setVisionConfigured] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strokesRef = useRef<Stroke[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
@@ -109,6 +111,21 @@ const PhonicsDrawingGame: React.FC = () => {
     startSession(selectedDifficulty);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDifficulty]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/health')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!cancelled) setVisionConfigured(Boolean(data?.visionConfigured));
+      })
+      .catch(() => {
+        if (!cancelled) setVisionConfigured(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (isRunning) {
@@ -197,27 +214,15 @@ const PhonicsDrawingGame: React.FC = () => {
     };
   }, [sessionDone]);
 
-  const handleSubmit = () => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!currentWord || !canvas || !ctx) return;
-
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const result = judgeDrawing(imageData, strokesRef.current, currentWord.word);
-
-    if (!result.pass) {
-      setHint(`Retry. ${result.reason}`);
-      setHintTone('error');
-      return;
-    }
-
+  const finishWord = (reason: string, checkKind: string) => {
+    if (!currentWord) return;
     const nextWords = words.map((word) => (word.id === currentWord.id ? { ...word, matched: true } : word));
     setWords(nextWords);
     const nextWord = nextWords.find((word) => !word.matched);
     if (nextWord) {
       setCurrentWord(nextWord);
       clearCanvas();
-      setHint(`Pass. ${result.reason} Next word: ${nextWord.word}.`);
+      setHint(`Pass. ${reason} Next word: ${nextWord.word}.`);
       setHintTone('success');
     } else {
       setIsRunning(false);
@@ -229,12 +234,66 @@ const PhonicsDrawingGame: React.FC = () => {
       recordActivity({
         kind: 'phonics-draw',
         title: 'Word Drawing session',
-        detail: `${selectedDifficulty} · ${nextWords.length} words · local canvas check`,
+        detail: `${selectedDifficulty} · ${nextWords.length} words · ${checkKind}`,
         score: Math.max(0, 300 - time),
       });
       setHint('You finished every word in this session.');
       setHintTone('success');
     }
+  };
+
+  const handleSubmit = async () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!currentWord || !canvas || !ctx || checking) return;
+
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const local = judgeDrawing(imageData, strokesRef.current, currentWord.word);
+    const blockedBeforeModel = !local.pass && /blank|too small|filled in/i.test(local.reason);
+    if (blockedBeforeModel) {
+      setHint(`Retry. ${local.reason}`);
+      setHintTone('error');
+      return;
+    }
+
+    setChecking(true);
+    setHint('Checking the drawing…');
+    setHintTone('info');
+    try {
+      const response = await fetch('/api/validate-drawing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          image: canvas.toDataURL('image/png'),
+          targetWord: currentWord.word,
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (response.ok && payload?.blank) {
+        setHint(`Retry. ${payload.message}`);
+        setHintTone('error');
+        return;
+      }
+      if (response.ok && payload?.vision) {
+        if (payload.isValid) finishWord(payload.message || `This drawing looks like a ${currentWord.word}.`, 'vision model');
+        else {
+          setHint(`Retry. ${payload.message || 'That drawing does not look like the word yet.'}`);
+          setHintTone('error');
+        }
+        return;
+      }
+    } catch {
+      // Fall through to the labeled local checker if the vision route is unavailable.
+    } finally {
+      setChecking(false);
+    }
+
+    if (!local.pass) {
+      setHint(`Retry. Local fallback checker: ${local.reason}`);
+      setHintTone('error');
+      return;
+    }
+    finishWord(`Local fallback checker: ${local.reason}`, 'local fallback checker');
   };
 
   const completed = words.filter((word) => word.matched).length;
@@ -255,7 +314,9 @@ const PhonicsDrawingGame: React.FC = () => {
       </div>
 
       <StatusBanner>
-        Local checker: this page measures ink, size, and simple shape on the canvas. It does not use a vision model.
+        {visionConfigured
+          ? 'A vision model checks the drawing and says whether it looks like the word.'
+          : 'A vision model checks the drawing when a server key is configured. Until then, this page uses a local shape checker as a fallback.'}
       </StatusBanner>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[240px_1fr]">
@@ -315,7 +376,9 @@ const PhonicsDrawingGame: React.FC = () => {
               <canvas ref={canvasRef} className="mt-4 h-64 w-full touch-none border border-stone-400 bg-white sm:h-80" />
               <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                 <button type="button" className="btn-secondary flex-1" onClick={clearCanvas}>Clear canvas</button>
-                <button type="button" className="btn-primary flex-1" onClick={handleSubmit}>Submit drawing</button>
+                <button type="button" className="btn-primary flex-1" onClick={handleSubmit} disabled={checking}>
+                  {checking ? 'Checking…' : 'Submit drawing'}
+                </button>
               </div>
             </>
           )}

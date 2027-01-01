@@ -12,7 +12,7 @@ const GAME_OPTIONS = [
   {
     id: 'drawing',
     title: 'Word Drawing',
-    description: 'Draw the word. The checker looks at the canvas, not a vision model.',
+    description: 'Draw the word. A vision model checks the drawing when a server key is configured.',
     path: '/phonics/drawing',
   },
 ];

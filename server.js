@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import OpenAI from 'openai';
 import { lastUserText, replyToLearner } from './src/lib/buddyEngine.js';
+import { validateDrawingWithVision, visionProvider } from './src/lib/drawingVision.js';
 
 dotenv.config();
 
@@ -115,17 +116,6 @@ function hasEnoughDrawing(image) {
   return image.length > 800;
 }
 
-app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
-    demoMode,
-    features: {
-      chat: demoMode ? 'local' : 'openai',
-      passages: demoMode ? 'local' : 'openai',
-      drawing: 'local',
-    },
-  });
-});
 
 app.post('/api/chat', async (req, res) => {
   try {
@@ -247,18 +237,31 @@ app.post('/api/generate-passage', async (req, res) => {
   }
 });
 
-app.post('/api/validate-drawing', (req, res) => {
-  const { image, targetWord } = req.body || {};
-
-  if (!image || !targetWord) {
-    return res.status(400).json({ error: 'Missing required fields', isValid: false });
-  }
-
-  return res.status(200).json({
-    isValid: false,
-    local: true,
-    message: `Check the “${targetWord}” drawing on the canvas. This local checker looks at ink and shape, not a vision model.`,
+app.get('/api/health', (_req, res) => {
+  const vision = visionProvider();
+  res.json({
+    ok: true,
+    demoMode: !openai,
+    features: {
+      chat: openai ? 'openai' : 'local',
+      passages: openai ? 'openai' : 'local',
+      drawing: vision ? 'vision' : 'local-fallback',
+    },
+    visionConfigured: Boolean(vision),
+    visionModel: vision?.model || null,
   });
+});
+
+app.post('/api/validate-drawing', async (req, res) => {
+  try {
+    const result = await validateDrawingWithVision({
+      image: req.body?.image,
+      targetWord: req.body?.targetWord,
+    });
+    res.status(result.status).json(result.body);
+  } catch {
+    res.status(500).json({ isValid: false, vision: false, error: 'The vision check could not finish. Try again.' });
+  }
 });
 
 app.listen(port, () => {
